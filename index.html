@@ -172,6 +172,13 @@
     var FB_VER = "10.12.2";
     var PUSH_SENT_KEY = 'proctcher_push_sent_v1', PUSH_LATER_KEY = 'proctcher_push_later_v1';
     var appWin = null, appOrigin = '', pendingToken = null, pushStarted = false;
+    // 3.10.113: התראה שהגיעה כשהאפליקציה פתוחה: מעבירים לאפליקציה, כדי שתרענן מיד ותקפיץ את ההודעה בתוך המסך
+    try {
+      if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
+        var d = e.data; if (!d || d.invigoPush !== 1 || !appWin) return;
+        try { appWin.postMessage({ proctcherStore: 1, op: 'push', tag: String(d.tag || ''), title: String(d.title || '') }, appOrigin); } catch (err) {}
+      });
+    } catch (eSw) {}
 
     function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }

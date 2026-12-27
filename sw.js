@@ -1,6 +1,6 @@
 // Invigo: שומר את מעטפת האפליקציה בטלפון כדי שתיפתח מהר.
 // המערכת עצמה (Google Apps Script) תמיד נטענת מהרשת ולא נשמרת כאן.
-const CACHE = 'invigo-shell-v11';
+const CACHE = 'invigo-shell-v12';
 const SHELL = ['./', './index.html', './dashboard.html', './manifest.webmanifest', './manifest-dashboard.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './maskable-512.png', './icon-32.png', './dash-icon-180.png', './dash-icon-192.png', './dash-icon-512.png', './dash-maskable-512.png', './dash-icon-32.png'];
 
 self.addEventListener('install', e => {
@@ -30,7 +30,9 @@ self.addEventListener('push', e => {
   try { const j = e.data ? e.data.json() : {}; d = j.data || j.notification || j || {}; }
   catch (x) { try { d = { body: e.data ? e.data.text() : '' }; } catch (y) {} }
   const title = d.title || 'Invigo';
-  e.waitUntil(self.registration.showNotification(title, {
+  // 3.10.113: אם האפליקציה פתוחה, מודיעים לה מיד (כדי שתציג את ההודעה גם בתוך המסך: לבבות, תזכורת, צ'אט)
+  const tell = self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => list.forEach(c => { try { c.postMessage({ invigoPush: 1, tag: String(d.tag || ''), title: String(title) }); } catch (x) {} })).catch(() => {});
+  e.waitUntil(Promise.all([tell, self.registration.showNotification(title, {
     body: d.body || '',
     icon: 'icon-192.png',
     badge: 'icon-192.png',
@@ -39,7 +41,7 @@ self.addEventListener('push', e => {
     dir: 'rtl',
     lang: 'he',
     data: { url: d.url || './' }
-  }));
+  })]));
 });
 
 // לחיצה על התראה: פותחת את האפליקציה (או מביאה אותה לקדמת המסך)
